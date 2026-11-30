@@ -1,0 +1,9 @@
+MoveNet SinglePose Lightning, version 4
+Copyright Google LLC
+Licensed under the Apache License, Version 2.0. See LICENSE.txt.
+
+TensorFlow.js model and weights from Google:
+https://tfhub.dev/google/tfjs-model/movenet/singlepose/lightning/4
+
+Model documentation:
+https://storage.googleapis.com/movenet/MoveNet.SinglePose%20Model%20Card.pdf

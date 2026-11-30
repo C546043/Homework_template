@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MOVE:US 자세 학습실</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://unpkg.com/ml5@1/dist/ml5.js"></script>
+  <script defer src="../../pose-tracking.js"></script>
+  <script defer src="features.js"></script>
+  <script defer src="lab.js"></script>
+</head>
+<body>
+  <main>
+    <section class="panel camera" aria-labelledby="camera-heading">
+      <header class="panel-head"><h2 id="camera-heading">카메라</h2><span id="camera-status" aria-live="polite">꺼짐</span></header>
+      <div class="view">
+        <canvas id="preview" width="640" height="480" aria-label="거울 모드 영상과 관절 표시"></canvas>
+        <p id="camera-placeholder">카메라를 켜고 몸이 화면에 들어오도록 맞춰 주세요.</p>
+        <p id="capture-status" role="status" hidden></p>
+      </div>
+      <div class="camera-actions">
+        <button id="camera-button" type="button">카메라 켜기</button>
+        <button id="cancel-capture" type="button" class="quiet" hidden>수집 취소</button>
+        <label class="switch"><input id="show-joints" type="checkbox" checked> 관절 표시</label>
+      </div>
+      <div class="prediction">
+        <h3>실시간 분류</h3>
+        <output id="prediction">
+          <span id="prediction-text">필요한 샘플이 모이면 인식 테스트를 시작할 수 있어요.</span>
+          <span id="prediction-confidence" hidden></span>
+        </output>
+      </div>
+    </section>
+    <div class="lab-content">
+      <header class="masthead">
+        <div><p class="brand">MOVE:US</p><h1>자세 학습실</h1></div>
+        <p class="intro">운동별로 자세를 모으고, 카메라 앞에서 잘 구분되는지 확인하세요.</p>
+      </header>
+      <div class="slot-bar">
+        <div id="slots" class="slots" role="group" aria-label="운동 데이터 칸"></div>
+        <button id="add-slot" type="button" class="quiet">칸 추가</button>
+      </div>
+
+      <section class="panel dataset" aria-labelledby="slot-heading">
+        <header class="panel-head"><h2 id="slot-heading">1번 데이터</h2><span id="total-count"></span></header>
+        <div class="fields">
+          <label>운동 이름 <input id="exercise-name" maxlength="40" placeholder="나중에 이름을 붙여도 돼요"></label>
+          <label>데이터 형식
+            <select id="format">
+              <option value="body">전신 관절</option>
+              <option value="pushup">기존 무릎 푸시업 호환</option>
+            </select>
+          </label>
+        </div>
+        <p id="format-info" class="muted"></p>
+        <div class="label-head"><h3>수집할 자세</h3><button id="add-label" type="button" class="quiet">자세 추가</button></div>
+        <div id="labels" class="labels" role="group" aria-label="수집할 자세 선택"></div>
+        <div class="actions">
+          <button id="start-capture" type="button" class="primary" disabled>데이터 수집 시작</button>
+          <button id="train" type="button">학습하기</button>
+          <button id="test" type="button">인식 테스트</button>
+        </div>
+        <div class="files">
+          <button id="export" type="button" class="quiet">이 칸 JSON 저장</button>
+          <button id="import" type="button" class="quiet">빈 칸에 JSON 불러오기</button>
+          <input id="import-file" type="file" accept=".json,application/json" hidden>
+        </div>
+        <p id="feedback" role="status">카메라를 켜고 수집할 자세를 선택해 주세요.</p>
+      </section>
+
+      <details class="guide">
+        <summary>운동별로 어떤 자세를 모으면 좋을까요?</summary>
+        <ul>
+          <li><strong>스탠딩 힙 어브덕션</strong> · 정면에서 기본 자세 / 왼쪽 다리 들기 / 오른쪽 다리 들기</li>
+          <li><strong>월 엔젤</strong> · 양팔이 보이는 정면에서 팔 내린 W / 팔 올린 Y 자세</li>
+          <li><strong>싱글 레그 밸런스</strong> · ‘기본 자세’와 ‘다리 든 자세’를 모으세요. 양쪽 다리로 뻗은 동작은 같은 ‘다리 든 자세’에 담으세요.</li>
+          <li><strong>무릎 푸시업</strong> · 옆에서 팔 편 자세 / 팔 굽힌 자세. 기존 게임에 쓸 데이터는 호환 형식을 선택하세요.</li>
+        </ul>
+        <p>수집 버튼을 누른 뒤 관절이 잡히면 8초 동안 자세를 준비하세요. 그다음 초당 8개씩 총 24개의 샘플을 모읍니다.</p>
+        <p>싱글 레그 밸런스는 두 자세를 각각 24개 이상 모아 주세요. 게임에서 기본 학습 파일을 읽을 수 없으면 이 브라우저에 저장된 두 자세를 찾아요.</p>
+        <p>카메라 영상은 저장하지 않아요. 좌표로 계산한 숫자는 이 브라우저에 보관되며, JSON으로 내려받을 수 있어요.</p>
+      </details>
+    </div>
+  </main>
+</body>
+</html>
