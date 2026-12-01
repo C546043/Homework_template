@@ -10,6 +10,8 @@ const progressPanel = document.getElementById("family-progress");
 const statusEl = document.getElementById("family-sync-state");
 // 월드맵과 진행도 패널에서 사용하는 계정별 최신 스냅샷입니다.
 const familyLiveProfiles = { ME: null, MOM: null };
+const MAP_NOTE_LIFETIME_MS = 24 * 60 * 60 * 1000;
+const MAP_NOTE_MAX_LENGTH = 60;
 
 function familyDay(profile) {
   if (!profile) return null;
@@ -36,6 +38,7 @@ let setDocFn = null,
 let authSignOutFn = null;
 let authBusy = false;
 let demoMode = false;
+let demoMapNote = null;
 const DEMO_MAP_DAYS = { ME: DEMO_DAY_LIMIT, MOM: 5 };
 
 const configured = Boolean(
@@ -115,6 +118,7 @@ function resetSubscriptions() {
   currentUser = null;
   familyLiveProfiles.ME = null;
   familyLiveProfiles.MOM = null;
+  demoMapNote = null;
   window.updateFamilyMapProgress?.();
   readSession++;
 }
@@ -128,6 +132,14 @@ function enterDemo() {
   progressPanel.classList.add("hidden");
   if (typeof loadStageCompletion === "function") loadStageCompletion(DEMO_MAP_DAYS.ME - 1);
   if (typeof showScreen === "function") showScreen("title");
+}
+
+function activeMapNote(note, now) {
+  const text = typeof note?.text === "string" ? note.text.trim() : "";
+  const timestamp = note?.sentAt;
+  const sentAt = typeof timestamp?.toMillis === "function" ? timestamp.toMillis() : timestamp;
+  return text && text.length <= MAP_NOTE_MAX_LENGTH &&
+    Number.isFinite(sentAt) && now - sentAt < MAP_NOTE_LIFETIME_MS ? text : null;
 }
 
 window.moveusCloud = {
@@ -147,6 +159,35 @@ window.moveusCloud = {
       ME: role === "ME" ? activeDay : familyDay(familyLiveProfiles.ME),
       MOM: role === "MOM" ? activeDay : familyDay(familyLiveProfiles.MOM),
     };
+  },
+  familyMapNotes() {
+    const now = Date.now();
+    if (demoMode) return { ME: activeMapNote(demoMapNote, now), MOM: null };
+    return {
+      ME: activeMapNote(familyLiveProfiles.ME?.stageProgress?.mapNote, now),
+      MOM: activeMapNote(familyLiveProfiles.MOM?.stageProgress?.mapNote, now),
+    };
+  },
+  async postMapNote(value) {
+    const text = String(value ?? "").trim().replace(/\s+/g, " ");
+    if (!text || text.length > MAP_NOTE_MAX_LENGTH) throw new Error("글을 1~60자 사이로 적어 주세요.");
+    if (demoMode) {
+      demoMapNote = { text, sentAt: Date.now() };
+      return;
+    }
+    if (!accountReady || !profileRef || currentUser?.uid !== auth?.currentUser?.uid) {
+      throw new Error("로그인한 뒤 글을 남겨 주세요.");
+    }
+    // 운동 기록과 별도로 말풍선 필드만 갱신합니다.
+    try {
+      await setDocFn(
+        profileRef,
+        { stageProgress: { mapNote: { text, sentAt: serverTimestampFn() } } },
+        { mergeFields: ["stageProgress.mapNote"] },
+      );
+    } catch (error) {
+      throw new Error(errorText(error));
+    }
   },
 };
 document.getElementById("family-demo").addEventListener("click", () => {
@@ -367,7 +408,7 @@ async function startCloud() {
           myRef,
           (snapshot) => {
             if (session !== readSession) return;
-            const profile = snapshot.exists() ? snapshot.data() : null;
+            const profile = snapshot.exists() ? snapshot.data({ serverTimestamps: "estimate" }) : null;
             window.moveusCloudMergeActivity(profile);
             paintProfile(
               user.uid,

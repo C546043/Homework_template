@@ -13,6 +13,7 @@
     <script src="https://unpkg.com/ml5@1/dist/ml5.js"></script>
   </head>
   <body>
+    <audio id="background-music" src="assets/wood-chapter-whispers-of-the-grove.mp3" preload="none" loop></audio>
     <main id="game-root" aria-label="MOVE:US 게임">
       <!-- 픽셀 게임: 브라우저 창 전체를 차지합니다. -->
       <div id="game-container"></div>
@@ -181,6 +182,18 @@
             </div>
           </section>
           <p id="map-status" class="status-chip hidden" aria-live="polite"></p>
+          <div id="map-note" class="map-note hidden">
+            <form id="map-note-form" class="map-note-card hidden">
+              <label id="map-note-label" for="map-note-text"></label>
+              <input id="map-note-text" type="text" maxlength="60" required autocomplete="off" placeholder="하고 싶은 말">
+              <div class="map-note-actions">
+                <small>24시간 동안 표시</small>
+                <button id="map-note-submit" type="submit" class="pixel-button small primary">남기기</button>
+              </div>
+              <p id="map-note-feedback" class="map-note-feedback" role="status"></p>
+            </form>
+            <button id="map-note-toggle" type="button" class="pixel-button small" aria-expanded="false" aria-controls="map-note-form"></button>
+          </div>
         </div>
       </section>
 
@@ -304,6 +317,7 @@
               aria-label="거울 모드의 실시간 웹캠 영상과 관절점"
             ></canvas>
           </div>
+          <div id="exercise-guide" class="exercise-guide hidden" role="img"></div>
           <p class="squat-error hidden" id="squat-error" role="status"></p>
           <label class="squat-toggle"
             ><input id="squat-points" type="checkbox" checked /> 관절

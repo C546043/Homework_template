@@ -353,6 +353,33 @@ select:focus-visible {
   color: var(--ink);
   pointer-events: none;
 }
+.exercise-guide {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  flex: 0 0 auto;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  max-height: var(--exercise-preview-max-height);
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  padding: 4px;
+  background: #fcfcfc;
+  pointer-events: none;
+}
+.exercise-guide img {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  animation: exercise-guide-frame 1.6s steps(1, end) infinite;
+}
+.exercise-guide img + img {
+  animation-delay: -0.8s;
+}
+@keyframes exercise-guide-frame {
+  0% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
 .hud-topline,
 .hud-main {
   display: flex;
@@ -679,12 +706,58 @@ select:focus-visible {
 }
 .map-footer .status-chip {
   position: absolute;
-  right: 0;
+  left: 0;
   bottom: calc(100% + 10px);
   border-color: #53392c;
   background: #fff1c8;
   color: #463021;
   box-shadow: 3px 3px #53392c;
+}
+.map-note {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 12px);
+  z-index: 1;
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  pointer-events: auto;
+  color: var(--ink);
+}
+.map-note-card {
+  display: grid;
+  gap: 8px;
+  width: min(320px, calc(100vw - 36px));
+  padding: 12px;
+  border: 3px solid var(--ink);
+  background: var(--cream);
+  box-shadow: 4px 4px var(--ink);
+}
+.map-note-card label {
+  font-size: 14px;
+  font-weight: 900;
+}
+.map-note-card input {
+  width: 100%;
+  padding: 8px;
+  border: 2px solid var(--ink);
+  background: white;
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+.map-note-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.map-note-feedback {
+  margin: 0;
+  font-size: 12px;
+}
+.map-note-feedback:empty {
+  display: none;
 }
 .clear-milestone {
   background: #e7edda;
@@ -743,9 +816,9 @@ select:focus-visible {
   word-break: keep-all;
 }
 
-/* STEP 13 — 카메라 패널: 원본 영상 전체 표시 + 크기 조절 + 드래그 이동 */
-/* 게임 오른쪽 1/4에 고정된 카메라 영역 */
+/* 게임 오른쪽 1/4의 카메라와 운동 가이드 */
 .squat-panel {
+  --exercise-preview-max-height: max(65px, calc((100dvh - 112px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2));
   position: absolute;
   inset: 0 0 0 auto;
   width: 25%;
@@ -764,9 +837,11 @@ select:focus-visible {
   max-width: calc(25% - 10px);
 }
 .squat-video-box {
-  flex: 1 0 110px;
-  min-height: 110px;
+  flex: 0 0 auto;
   min-width: 0;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: var(--exercise-preview-max-height);
   background: #213b45;
 }
 #squat-preview {

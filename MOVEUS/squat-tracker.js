@@ -1,23 +1,19 @@
 // 스쿼트 자세로 점프를 제어하고, 푸시업과 카메라 및 BodyPose를 공유합니다.
 
-const SQUAT_JOINT_CONFIDENCE = 0.25;
 const SQUAT_DRAW_CONFIDENCE = 0.12;
 const SQUAT_CLASS_CONFIDENCE = 0.68;
 const SQUAT_CLASSIFY_INTERVAL = 180;
 const SQUAT_STABLE_HITS = 3;
 const SQUAT_LOST_RESET_MS = 1400;
+const SQUAT_POSES = { standing: 'pose-2', squatting: 'pose-1' };
 const SQUAT_TRAINING = {
   url: './MOVE-US-squat-training-data.json',
-  featureVersion: 'squat-8-features-v2-three-point',
-  labels: ['standing', 'squatting'],
+  featureVersion: BODY_POSE_FORMAT.version,
+  inputSize: BODY_POSE_FORMAT.columns.length,
+  labels: Object.values(SQUAT_POSES),
   loadError: '학습 데이터 JSON을 읽지 못했습니다. Live Server로 실행하고 JSON 파일이 같은 폴더에 있는지 확인해 주세요.',
   versionError: '학습 데이터 특징 버전이 다릅니다.',
   sampleError: label => `${label} 학습 데이터 형식이 올바르지 않아요.`
-};
-// 어깨, 엉덩이, 무릎 순서입니다.
-const SQUAT_JOINTS = {
-  left: [5, 11, 13],
-  right: [6, 12, 14]
 };
 const SQUAT_LINKS = [
   [5,6], [5,7], [7,9], [6,8], [8,10],
@@ -63,31 +59,10 @@ function resetSquatTrackerRound() {
   squatLastPoseAt=Date.now();
 }
 
-// SQUAT LAB 학습 데이터와 같은 순서로 8개 특징을 계산합니다.
-function squatMakeFeatures(pose) {
-  return selectPoseFeatures(pose, squatVideo?.elt, SQUAT_JOINTS, SQUAT_JOINT_CONFIDENCE,
-    ([shoulder, hip, knee], { width, height }) => {
-      const torso = Math.hypot(shoulder.x - hip.x, shoulder.y - hip.y);
-      if (torso < 12) return null;
-
-      return [
-        (shoulder.y + hip.y) / (2 * height),
-        shoulder.y / height,
-        hip.y / height,
-        knee.y / height,
-        (knee.y - hip.y) / height,
-        (hip.y - shoulder.y) / height,
-        Math.abs(knee.x - hip.x) / width,
-        poseJointAngle(shoulder, hip, knee) / 180
-      ];
-    }
-  );
-}
-
 async function squatLoadAndTrain() {
   if (squatNetTrained && squatNet) return;
   const samples = await loadPoseTrainingSamples(SQUAT_TRAINING);
-  squatNet = await trainPoseClassifier(samples, SQUAT_TRAINING.labels);
+  squatNet = await trainPoseClassifier(samples, SQUAT_TRAINING.labels, { normalize: false });
   squatNetTrained=true;
 }
 
@@ -203,11 +178,11 @@ function squatConfirm(label) {
   if(label===squatStableLabel) squatStableHits++;
   else {squatStableLabel=label;squatStableHits=1;}
   if(squatStableHits<SQUAT_STABLE_HITS) return;
-  if(squatPhase==='needStanding' && label==='standing') {
+  if(squatPhase==='needStanding' && label===SQUAT_POSES.standing) {
     squatPhase='readyForSquat';
-  } else if(squatPhase==='readyForSquat' && label==='squatting') {
+  } else if(squatPhase==='readyForSquat' && label===SQUAT_POSES.squatting) {
     squatPhase='needReturn';
-  } else if(squatPhase==='needReturn' && label==='standing') {
+  } else if(squatPhase==='needReturn' && label===SQUAT_POSES.standing) {
     squatPhase='readyForSquat';
     const setLimit = Math.min(workout.jump.total, (Math.floor(jumpCount / workout.jump.reps) + 1) * workout.jump.reps);
     if(screenMode==='game' && gamePhase==='jump' && !gamePaused && jumpCount+squatPending<setLimit) {
@@ -216,15 +191,15 @@ function squatConfirm(label) {
   }
 }
 
-function squatClassifyTick(features) {
-  if(!features || !squatNetTrained || !squatNet || squatClassifyPending ||
+function squatClassifyTick(inputs) {
+  if(!squatNetTrained || !squatNet || squatClassifyPending ||
      Date.now()-squatLastClassifyAt<SQUAT_CLASSIFY_INTERVAL) return;
   squatClassifyPending=true;
   squatLastClassifyAt=Date.now();
   const generation = squatGeneration;
   const startSet = Math.floor(jumpCount / workout.jump.reps);
   try {
-    squatNet.classify([...features.inputs],(...args)=>{
+    squatNet.classify(inputs,(...args)=>{
       squatClassifyPending=false;
       if(generation!==squatGeneration || !squatCameraActive || !squatNetTrained || gamePhase!=='jump' ||
         startSet !== Math.floor(jumpCount / workout.jump.reps)) return;
@@ -287,10 +262,10 @@ function updateSquatTracker() {
     onActionUp();
     if(jumpAnimation) squatPending--;
   }
-  const feature=squatPoses.length?squatMakeFeatures(squatPoses[0]):null;
-  if(feature) {
+  const inputs = squatPoses.length ? bodyPoseInputs(squatPoses[0], squatVideo?.elt) : null;
+  if(inputs) {
     squatLastPoseAt=Date.now();
-    squatClassifyTick(feature);
+    squatClassifyTick(inputs);
   } else if(Date.now()-squatLastPoseAt>SQUAT_LOST_RESET_MS) {
     squatStableLabel=null;
     squatStableHits=0;
